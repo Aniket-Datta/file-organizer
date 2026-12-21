@@ -28,6 +28,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sort.add_argument("folder", type=Path, help="the folder to tidy, for example your Downloads folder")
     sort.add_argument("--apply", action="store_true", help="actually move the files")
+    sort.add_argument(
+        "--by-date",
+        action="store_true",
+        help="also group files by the month they were last changed, e.g. Images/2026-12/",
+    )
     sort.set_defaults(handler=cmd_sort)
 
     undo = commands.add_parser(
@@ -58,7 +63,7 @@ def cmd_sort(args: argparse.Namespace) -> int:
     if folder is None:
         return 1
 
-    plan = plan_moves(folder, build_lookup(DEFAULT_CATEGORIES))
+    plan = plan_moves(folder, build_lookup(DEFAULT_CATEGORIES), by_date=args.by_date)
     print_plan(plan)
     if not plan.moves:
         print("Nothing to move: this folder is already tidy.")
