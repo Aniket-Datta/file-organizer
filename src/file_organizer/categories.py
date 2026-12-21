@@ -35,13 +35,17 @@ _PART = re.compile(r"\.[A-Za-z0-9]+")
 def split_name(name: str) -> tuple[str, str]:
     """Split a file name into (stem, extension), keeping the original case.
 
-    "photo.JPG" -> ("photo", ".JPG"), "README" -> ("README", "").
+    Two-part extensions such as ".tar.gz" stay together:
+    "backup.tar.gz" -> ("backup", ".tar.gz"), "README" -> ("README", "").
     """
     if name.startswith(".") and name.count(".") == 1:
         return name, ""  # A hidden file such as ".bashrc" has no extension.
     stem, dot, last = name.rpartition(".")
     if not dot or not stem or not _PART.fullmatch(dot + last):
         return name, ""
+    inner_stem, inner_dot, inner = stem.rpartition(".")
+    if inner_dot and inner_stem and inner.lower() == "tar":
+        return inner_stem, f".{inner}.{last}"
     return stem, f".{last}"
 
 
