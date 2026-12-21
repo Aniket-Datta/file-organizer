@@ -27,3 +27,18 @@ jobs:
       - name: Unit tests
         run: python -m pytest
 
+      - name: Try the real command on a sandbox folder
+        shell: bash
+        env:
+          FILE_ORGANIZER_HOME: ${{ runner.temp }}/organize-state
+        run: |
+          python scripts/make_sandbox.py "$RUNNER_TEMP/sandbox"
+          organize --version
+          organize sort "$RUNNER_TEMP/sandbox"
+          organize sort "$RUNNER_TEMP/sandbox" --apply
+          test -f "$RUNNER_TEMP/sandbox/Images/holiday.jpg"
+          organize dupes "$RUNNER_TEMP/sandbox" --recursive
+          organize history
+          organize undo
+          test -f "$RUNNER_TEMP/sandbox/holiday.jpg"
+          test ! -e "$RUNNER_TEMP/sandbox/Images"
