@@ -1,5 +1,5 @@
 from file_organizer.categories import DEFAULT_CATEGORIES, build_lookup
-from file_organizer.planner import plan_moves
+from file_organizer.planner import plan_moves, unique_destination
 
 LOOKUP = build_lookup(DEFAULT_CATEGORIES)
 
@@ -43,6 +43,34 @@ def test_skipped_files_are_reported_with_a_reason(make_files):
         ("movie.crdownload", "unfinished download"),
         ("desktop.ini", "system file"),
     }
+
+
+def test_never_plans_to_overwrite_an_existing_file(make_files):
+    folder = make_files("report.pdf", "Documents/report.pdf", "Documents/report (1).pdf")
+    plan = plan_moves(folder, LOOKUP)
+    assert relative(plan) == {"report.pdf": "Documents/report (2).pdf"}
+
+
+def test_two_planned_moves_never_share_a_destination(tmp_path):
+    folder = tmp_path / "f"
+    target = folder / "Images" / "a.jpg"
+    first = unique_destination(target, set())
+    second = unique_destination(target, {str(first).casefold()})
+    assert first.name == "a.jpg"
+    assert second.name == "a (1).jpg"
+
+
+def test_numbering_keeps_two_part_extensions_together(make_files):
+    folder = make_files("backup.tar.gz", "Archives/backup.tar.gz")
+    plan = plan_moves(folder, LOOKUP)
+    assert relative(plan) == {"backup.tar.gz": "Archives/backup (1).tar.gz"}
+
+
+def test_a_file_named_like_a_category_folder_is_skipped(make_files):
+    folder = make_files("Other", "weird.xyz")
+    plan = plan_moves(folder, LOOKUP)
+    assert plan.moves == []
+    assert {p.name for p, _ in plan.skipped} == {"Other", "weird.xyz"}
 
 
 def test_running_twice_plans_nothing_new(make_files):
