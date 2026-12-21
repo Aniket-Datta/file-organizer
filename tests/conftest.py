@@ -10,10 +10,9 @@ def make_files(tmp_path):
     def make(*names: str, content: dict[str, bytes] | None = None) -> Path:
         folder = tmp_path / "downloads"
         folder.mkdir(exist_ok=True)
-        for name in names:
+        files = {name: b"" for name in names} | (content or {})
+        for name, data in files.items():
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
-            (folder / name).write_bytes(b"")
-        for name, data in (content or {}).items():
             (folder / name).write_bytes(data)
         return folder
 
