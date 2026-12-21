@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Packaging
+build/
+dist/
+*.egg-info/
+
+# Tools
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Test folder made by scripts/make_sandbox.py
+sandbox/
