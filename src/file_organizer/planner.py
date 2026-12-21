@@ -12,8 +12,6 @@ from .filters import skip_reason
 
 
 @dataclass(frozen=True)
-
-
 class Move:
     source: Path
     destination: Path
@@ -21,8 +19,6 @@ class Move:
 
 
 @dataclass
-
-
 class Plan:
     folder: Path
     moves: list[Move] = field(default_factory=list)
@@ -63,6 +59,10 @@ def plan_moves(folder: Path, lookup: dict[str, str]) -> Plan:
 
         category = categorize(path, lookup)
         target_folder = folder / category
+        if target_folder.exists() and not target_folder.is_dir():
+            # A file called e.g. "Other" sits where the category folder needs to go.
+            plan.skipped.append((path, f'a file named "{category}" is in the way'))
+            continue
 
         destination = unique_destination(target_folder / path.name, taken)
         taken.add(_key(destination))
