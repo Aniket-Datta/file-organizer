@@ -1,0 +1,47 @@
+"""Works out what to move where, without touching the disk.
+
+Keeping planning separate from moving is what makes the dry run trustworthy:
+the dry run prints exactly the plan that --apply would carry out.
+"""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .categories import categorize
+from .filters import skip_reason
+
+
+@dataclass(frozen=True)
+
+
+class Move:
+    source: Path
+    destination: Path
+    category: str
+
+
+@dataclass
+
+
+class Plan:
+    folder: Path
+    moves: list[Move] = field(default_factory=list)
+    skipped: list[tuple[Path, str]] = field(default_factory=list)
+
+
+def plan_moves(folder: Path, lookup: dict[str, str]) -> Plan:
+    """Plan a move for every loose file in folder into folder/<Category>/."""
+    plan = Plan(folder)
+
+    for path in sorted(folder.iterdir(), key=lambda p: p.name.casefold()):
+        if path.is_dir() and not path.is_symlink():
+            continue  # Folders, including the category folders, are never touched.
+        reason = skip_reason(path)
+        if reason:
+            plan.skipped.append((path, reason))
+            continue
+
+        category = categorize(path, lookup)
+        plan.moves.append(Move(path, folder / category / path.name, category))
+
+    return plan
