@@ -6,8 +6,10 @@ from pathlib import Path
 
 from . import __version__
 from .categories import DEFAULT_CATEGORIES, OTHER, build_lookup
+from .history import latest_pending_log
 from .mover import apply_plan
 from .planner import Plan, plan_moves
+from .undo import undo_run
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,6 +29,14 @@ def build_parser() -> argparse.ArgumentParser:
     sort.add_argument("folder", type=Path, help="the folder to tidy, for example your Downloads folder")
     sort.add_argument("--apply", action="store_true", help="actually move the files")
     sort.set_defaults(handler=cmd_sort)
+
+    undo = commands.add_parser(
+        "undo",
+        help="put back the files from the most recent sort --apply",
+        description="Move every file from the most recent `sort --apply` back to where it was. "
+        "Run it again to undo the run before that.",
+    )
+    undo.set_defaults(handler=cmd_undo)
 
     return parser
 
@@ -62,6 +72,24 @@ def cmd_sort(args: argparse.Namespace) -> int:
         print(f"Moved {count(len(result.moved), 'file')} into {count(folders, 'folder')}.")
         print("Changed your mind? Run: organize undo")
     return 1 if result.failed else 0
+
+
+def cmd_undo(args: argparse.Namespace) -> int:
+    log = latest_pending_log()
+    if log is None:
+        print("Nothing to undo.")
+        return 0
+
+    result = undo_run(log)
+    for problem in result.problems:
+        error(problem)
+    print(
+        f"Put back {count(result.restored, 'file')} in {log.folder} "
+        f"(from the run at {log.created:%Y-%m-%d %H:%M})."
+    )
+    if not result.finished:
+        print("Some files were left in place. Fix the problems above and run organize undo again.")
+    return 0 if not result.problems else 1
 
 
 # --- helpers ------------------------------------------------------------------
