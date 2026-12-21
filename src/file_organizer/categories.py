@@ -52,3 +52,22 @@ def split_name(name: str) -> tuple[str, str]:
 def get_extension(path: Path) -> str:
     """The lowercase extension of a file, or "" if it has none."""
     return split_name(path.name)[1].lower()
+
+
+def build_lookup(categories: dict[str, list[str]]) -> dict[str, str]:
+    """Turn {category: [extensions]} into {extension: category} for fast lookups."""
+    lookup: dict[str, str] = {}
+    for category, extensions in categories.items():
+        for extension in extensions:
+            lookup[extension.lower()] = category
+    return lookup
+
+
+def categorize(path: Path, lookup: dict[str, str]) -> str:
+    """Return the category for a file, or "Other" when its extension is unknown."""
+    extension = get_extension(path)
+    if extension in lookup:
+        return lookup[extension]
+    # ".tar.zst" isn't listed, but its last part may be (".zst" isn't, ".gz" is).
+    last_part = "." + extension.rsplit(".", 1)[-1] if extension else ""
+    return lookup.get(last_part, OTHER)
