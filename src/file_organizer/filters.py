@@ -29,6 +29,8 @@ def is_hidden(path: Path) -> bool:
 
 def skip_reason(path: Path) -> str | None:
     """Why a file should not be moved, or None if it is fine to move."""
+    if path.is_symlink():
+        return "link"
     if not path.is_file():
         return "not a file"
     if path.name.lower() in SYSTEM_FILES:
