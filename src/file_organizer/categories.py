@@ -12,8 +12,8 @@ DEFAULT_CATEGORIES: dict[str, list[str]] = {
         ".pdf", ".doc", ".docx", ".odt", ".rtf", ".txt", ".md", ".epub",
         ".xls", ".xlsx", ".ods", ".csv", ".ppt", ".pptx", ".odp",
     ],
-    "Videos": [".mp4", ".mkv", ".mov", ".avi", ".wmv", ".webm", ".m4v", ".flv", ".3gp"],
-    "Audio": [".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".wma", ".opus"],
+    "Videos": [".mp4", ".mkv", ".mov", ".avi", ".wmv", ".webm", ".m4v", ".flv", ".3gp", ".mpg", ".mpeg"],
+    "Audio": [".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".wma", ".opus", ".aiff", ".m4b"],
     "Archives": [
         ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".tgz",
         ".tar.gz", ".tar.bz2", ".tar.xz",
@@ -21,6 +21,7 @@ DEFAULT_CATEGORIES: dict[str, list[str]] = {
     "Code": [
         ".py", ".ipynb", ".js", ".ts", ".html", ".css", ".json", ".xml", ".yaml", ".yml",
         ".toml", ".java", ".c", ".cpp", ".h", ".cs", ".go", ".rs", ".sh", ".ps1", ".sql",
+        ".kt", ".swift", ".rb", ".php",
     ],
     "Installers": [".exe", ".msi", ".dmg", ".pkg", ".deb", ".rpm", ".apk", ".appimage"],
 }
