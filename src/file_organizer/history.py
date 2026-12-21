@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 LOG_VERSION = 1
+UNDONE_SUFFIX = ".undone.json"
 
 
 def state_dir() -> Path:
@@ -28,14 +29,16 @@ def logs_dir() -> Path:
 
 
 @dataclass
-
-
 class RunLog:
     path: Path
     folder: Path
     created: datetime
     moves: list[tuple[Path, Path]]  # (where the file was, where it went)
     created_folders: list[Path]
+
+    @property
+    def undone(self) -> bool:
+        return self.path.name.endswith(UNDONE_SUFFIX)
 
 
 def _write(path: Path, folder: Path, created: datetime, moves, created_folders) -> None:
@@ -79,3 +82,17 @@ def list_logs() -> list[RunLog]:
     if not directory.is_dir():
         return []
     return [load_log(p) for p in sorted(directory.glob("*.json"), reverse=True)]
+
+
+def latest_pending_log() -> RunLog | None:
+    """The most recent run that hasn't been undone yet."""
+    return next((log for log in list_logs() if not log.undone), None)
+
+
+def mark_undone(log: RunLog) -> None:
+    log.path.replace(log.path.with_name(log.path.name.removesuffix(".json") + UNDONE_SUFFIX))
+
+
+def keep_only(log: RunLog, moves: list[tuple[Path, Path]]) -> None:
+    """Rewrite a log so it lists only the moves that are still left to undo."""
+    _write(log.path, log.folder, log.created, moves, log.created_folders)
