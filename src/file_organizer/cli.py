@@ -6,6 +6,7 @@ from pathlib import Path
 
 from . import __version__
 from .categories import DEFAULT_CATEGORIES, OTHER, build_lookup
+from .mover import apply_plan
 from .planner import Plan, plan_moves
 
 
@@ -24,6 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
         "Without --apply this is a dry run: it only shows what would happen.",
     )
     sort.add_argument("folder", type=Path, help="the folder to tidy, for example your Downloads folder")
+    sort.add_argument("--apply", action="store_true", help="actually move the files")
     sort.set_defaults(handler=cmd_sort)
 
     return parser
@@ -48,8 +50,18 @@ def cmd_sort(args: argparse.Namespace) -> int:
         print("Nothing to move: this folder is already tidy.")
         return 0
 
-    print(f"Dry run: nothing was moved. Add --apply to move {count(len(plan.moves), 'file')}.")
-    return 0
+    if not args.apply:
+        print(f"Dry run: nothing was moved. Add --apply to move {count(len(plan.moves), 'file')}.")
+        return 0
+
+    result = apply_plan(plan)
+    for move, reason in result.failed:
+        error(f"could not move {move.source.name}: {reason}")
+    if result.moved:
+        folders = len({m.category for m in result.moved})
+        print(f"Moved {count(len(result.moved), 'file')} into {count(folders, 'folder')}.")
+        print("Changed your mind? Run: organize undo")
+    return 1 if result.failed else 0
 
 
 # --- helpers ------------------------------------------------------------------
