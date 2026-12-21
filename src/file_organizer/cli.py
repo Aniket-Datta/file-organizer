@@ -5,7 +5,8 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .categories import DEFAULT_CATEGORIES, OTHER, build_lookup
+from .categories import OTHER, build_lookup
+from .config import ConfigError, default_config_path, load_categories
 from .duplicates import find_duplicates
 from .history import latest_pending_log, list_logs
 from .mover import apply_plan
@@ -33,6 +34,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--by-date",
         action="store_true",
         help="also group files by the month they were last changed, e.g. Images/2026-12/",
+    )
+    sort.add_argument(
+        "--config",
+        type=Path,
+        metavar="FILE",
+        help=f"custom categories in a TOML file (default: {default_config_path()}, if it exists)",
     )
     sort.set_defaults(handler=cmd_sort)
 
@@ -73,7 +80,16 @@ def cmd_sort(args: argparse.Namespace) -> int:
     if folder is None:
         return 1
 
-    plan = plan_moves(folder, build_lookup(DEFAULT_CATEGORIES), by_date=args.by_date)
+    config_path = args.config or (default_config_path() if default_config_path().is_file() else None)
+    try:
+        categories = load_categories(config_path)
+    except ConfigError as problem:
+        error(str(problem))
+        return 2
+    if config_path:
+        print(f"Using categories from {config_path}\n")
+
+    plan = plan_moves(folder, build_lookup(categories), by_date=args.by_date)
     print_plan(plan)
     if not plan.moves:
         print("Nothing to move: this folder is already tidy.")
