@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from file_organizer import __version__
@@ -39,6 +41,12 @@ def test_sort_apply_moves_the_files(make_files, capsys):
     assert "organize undo" in out
     assert (folder / "Images" / "photo.jpg").exists()
     assert (folder / "Audio" / "song.mp3").exists()
+
+
+def test_sort_by_date_shows_the_month_folder(make_files, capsys):
+    folder = make_files("photo.jpg")
+    assert main(["sort", str(folder), "--by-date"]) == 0
+    assert re.search(r"photo\.jpg  ->  \d{4}-\d{2}/photo\.jpg", capsys.readouterr().out)
 
 
 def test_sort_reports_a_tidy_folder(make_files, capsys):
