@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+import textwrap
 from pathlib import Path
 
 from . import __version__
@@ -35,13 +36,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="also group files by the month they were last changed, e.g. Images/2026-12/",
     )
-    sort.add_argument(
-        "--config",
-        type=Path,
-        metavar="FILE",
-        help=f"custom categories in a TOML file (default: {default_config_path()}, if it exists)",
-    )
+    add_config_option(sort)
     sort.set_defaults(handler=cmd_sort)
+
+    categories = commands.add_parser(
+        "categories",
+        help="list the category folders and the extensions that go in each",
+        description="List every category folder and the file extensions sorted into it, "
+        "including changes from your config file.",
+    )
+    add_config_option(categories)
+    categories.set_defaults(handler=cmd_categories)
 
     undo = commands.add_parser(
         "undo",
@@ -80,12 +85,10 @@ def cmd_sort(args: argparse.Namespace) -> int:
     if folder is None:
         return 1
 
-    config_path = args.config or (default_config_path() if default_config_path().is_file() else None)
-    try:
-        categories = load_categories(config_path)
-    except ConfigError as problem:
-        error(str(problem))
+    loaded = load_categories_for(args)
+    if loaded is None:
         return 2
+    categories, config_path = loaded
     if config_path:
         print(f"Using categories from {config_path}\n")
 
@@ -107,6 +110,28 @@ def cmd_sort(args: argparse.Namespace) -> int:
         print(f"Moved {count(len(result.moved), 'file')} into {count(folders, 'folder')}.")
         print("Changed your mind? Run: organize undo")
     return 1 if result.failed else 0
+
+
+def cmd_categories(args: argparse.Namespace) -> int:
+    loaded = load_categories_for(args)
+    if loaded is None:
+        return 2
+    categories, config_path = loaded
+    print(f"Using categories from {config_path}\n" if config_path else "Built-in categories:\n")
+
+    width = max(len(name) for name in [*categories, OTHER])
+    for name in sorted(categories, key=str.casefold):
+        extensions = " ".join(categories[name]) or "(none)"
+        print(
+            textwrap.fill(
+                extensions,
+                width=79,
+                initial_indent=f"{name:<{width}}  ",
+                subsequent_indent=" " * (width + 2),
+            )
+        )
+    print(f"{OTHER:<{width}}  anything else")
+    return 0
 
 
 def cmd_undo(args: argparse.Namespace) -> int:
@@ -159,6 +184,28 @@ def cmd_dupes(args: argparse.Namespace) -> int:
 
 
 # --- helpers ------------------------------------------------------------------
+
+
+def add_config_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--config",
+        type=Path,
+        metavar="FILE",
+        help=f"custom categories in a TOML file (default: {default_config_path()}, if it exists)",
+    )
+
+
+def load_categories_for(args: argparse.Namespace) -> tuple[dict[str, list[str]], Path | None] | None:
+    """Categories from --config, else the default config file if there is one, else the built-in ones.
+
+    Returns (categories, config file used or None), or None after printing why a config is bad.
+    """
+    config_path = args.config or (default_config_path() if default_config_path().is_file() else None)
+    try:
+        return load_categories(config_path), config_path
+    except ConfigError as problem:
+        error(str(problem))
+        return None
 
 
 def existing_folder(path: Path) -> Path | None:

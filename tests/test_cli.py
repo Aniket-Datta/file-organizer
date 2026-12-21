@@ -49,6 +49,34 @@ def test_sort_by_date_shows_the_month_folder(make_files, capsys):
     assert re.search(r"photo\.jpg  ->  \d{4}-\d{2}/photo\.jpg", capsys.readouterr().out)
 
 
+def test_categories_lists_the_built_in_categories(capsys):
+    assert main(["categories"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("Built-in categories:")
+    assert re.search(r"^Images\s+\.jpg \.jpeg", out, re.MULTILINE)
+    assert re.search(r"^Other\s+anything else$", out, re.MULTILINE)
+    # Alphabetical, with Other last.
+    names = [line.split()[0] for line in out.splitlines()[2:] if line and not line.startswith(" ")]
+    assert names == sorted(names[:-1], key=str.casefold) + ["Other"]
+
+
+def test_categories_include_changes_from_a_config(tmp_path, capsys):
+    config = tmp_path / "config.toml"
+    config.write_text('[categories]\nBooks = [".epub", ".mobi"]', encoding="utf-8")
+    assert main(["categories", "--config", str(config)]) == 0
+    out = capsys.readouterr().out
+    assert f"Using categories from {config}" in out
+    assert re.search(r"^Books\s+\.epub \.mobi$", out, re.MULTILINE)
+    assert ".epub" not in out.split("Documents", 1)[1].split("\n", 1)[0]
+
+
+def test_categories_stops_on_a_bad_config(tmp_path, capsys):
+    config = tmp_path / "config.toml"
+    config.write_text('[categories]\nBooks = ["epub"]', encoding="utf-8")
+    assert main(["categories", "--config", str(config)]) == 2
+    assert "is not an extension" in capsys.readouterr().err
+
+
 def test_sort_reports_a_tidy_folder(make_files, capsys):
     folder = make_files("Images/photo.jpg")
     assert main(["sort", str(folder)]) == 0
