@@ -3,6 +3,18 @@
 import stat
 from pathlib import Path
 
+# Browsers and download managers use these while a download is still running.
+UNFINISHED_DOWNLOAD_EXTENSIONS = {
+    ".crdownload",  # Chrome, Edge
+    ".part",        # Firefox
+    ".partial",     # older Edge / IE
+    ".download",    # Safari
+    ".opdownload",  # Opera
+    ".tmp",
+    ".!ut",         # uTorrent
+    ".aria2",
+}
+
 
 def is_hidden(path: Path) -> bool:
     """Hidden the Unix way (name starts with a dot) or with the Windows hidden attribute."""
@@ -18,4 +30,6 @@ def skip_reason(path: Path) -> str | None:
         return "not a file"
     if is_hidden(path):
         return "hidden"
+    if path.suffix.lower() in UNFINISHED_DOWNLOAD_EXTENSIONS:
+        return "unfinished download"
     return None
