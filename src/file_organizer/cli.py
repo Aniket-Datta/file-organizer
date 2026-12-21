@@ -6,6 +6,7 @@ from pathlib import Path
 
 from . import __version__
 from .categories import DEFAULT_CATEGORIES, OTHER, build_lookup
+from .duplicates import find_duplicates
 from .history import latest_pending_log, list_logs
 from .mover import apply_plan
 from .planner import Plan, plan_moves
@@ -46,6 +47,15 @@ def build_parser() -> argparse.ArgumentParser:
     history = commands.add_parser("history", help="list recent runs and whether they were undone")
     history.add_argument("-n", type=int, default=10, metavar="N", help="how many runs to show (default 10)")
     history.set_defaults(handler=cmd_history)
+
+    dupes = commands.add_parser(
+        "dupes",
+        help="list files with identical contents (reports only, deletes nothing)",
+        description="List groups of files in FOLDER that have exactly the same contents.",
+    )
+    dupes.add_argument("folder", type=Path, help="the folder to check")
+    dupes.add_argument("-r", "--recursive", action="store_true", help="also look inside subfolders")
+    dupes.set_defaults(handler=cmd_dupes)
 
     return parser
 
@@ -112,6 +122,26 @@ def cmd_history(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dupes(args: argparse.Namespace) -> int:
+    folder = existing_folder(args.folder)
+    if folder is None:
+        return 1
+
+    groups = find_duplicates(folder, recursive=args.recursive)
+    if not groups:
+        print("No duplicates found.")
+        return 0
+
+    for group in groups:
+        print(f"{len(group.paths)} copies of {human_size(group.size)}:")
+        for path in group.paths:
+            print(f"  {path.relative_to(folder).as_posix()}")
+        print()
+    total = sum(g.wasted for g in groups)
+    print(f"{count(len(groups), 'group')} of duplicates. Keeping one of each would free {human_size(total)}.")
+    return 0
+
+
 # --- helpers ------------------------------------------------------------------
 
 
@@ -150,6 +180,18 @@ def print_plan(plan: Plan) -> None:
 
 def count(n: int, word: str) -> str:
     return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def human_size(size: int) -> str:
+    """1536 -> "1.5 KB"."""
+    if size < 1024:
+        return f"{size} bytes"
+    amount = float(size)
+    for unit in ("KB", "MB", "GB"):
+        amount /= 1024
+        if amount < 1024:
+            break
+    return f"{amount:.1f} {unit}"
 
 
 def error(message: str) -> None:
