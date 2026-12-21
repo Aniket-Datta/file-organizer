@@ -1,4 +1,5 @@
 from file_organizer.categories import DEFAULT_CATEGORIES, build_lookup
+from file_organizer.cli import main
 from file_organizer.history import latest_pending_log, list_logs
 from file_organizer.mover import apply_plan
 from file_organizer.planner import plan_moves
@@ -91,3 +92,35 @@ def test_undo_keeps_category_folders_that_are_not_empty(make_files):
 
     assert (folder / "photo.jpg").exists()
     assert (folder / "Images" / "added later.jpg").exists()
+
+
+def test_undo_and_history_commands(make_files, capsys):
+    folder = make_files("photo.jpg", "notes.pdf")
+    assert main(["undo"]) == 0
+    assert "Nothing to undo." in capsys.readouterr().out
+    assert main(["history"]) == 0
+    assert "No runs yet." in capsys.readouterr().out
+
+    main(["sort", str(folder), "--apply"])
+    capsys.readouterr()
+    assert main(["history"]) == 0
+    assert "2 files  can undo" in capsys.readouterr().out
+
+    assert main(["undo"]) == 0
+    assert "Put back 2 files in" in capsys.readouterr().out
+    assert (folder / "photo.jpg").exists()
+
+    main(["history"])
+    assert "2 files  undone" in capsys.readouterr().out
+
+
+def test_undo_command_exits_with_1_when_something_was_left(make_files, capsys):
+    folder = make_files("photo.jpg")
+    main(["sort", str(folder), "--apply"])
+    (folder / "photo.jpg").write_bytes(b"new")
+    capsys.readouterr()
+
+    assert main(["undo"]) == 1
+    captured = capsys.readouterr()
+    assert "already at" in captured.err
+    assert "run organize undo again" in captured.out
