@@ -1,5 +1,8 @@
 """Which category folder each kind of file belongs in."""
 
+import re
+from pathlib import Path
+
 DEFAULT_CATEGORIES: dict[str, list[str]] = {
     "Images": [
         ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".heic", ".heif",
@@ -23,3 +26,25 @@ DEFAULT_CATEGORIES: dict[str, list[str]] = {
 }
 
 OTHER = "Other"
+
+# One extension part: a dot followed by letters/digits only. This keeps names
+# like "version 1.2 notes" from being treated as having the extension ".2 notes".
+_PART = re.compile(r"\.[A-Za-z0-9]+")
+
+
+def split_name(name: str) -> tuple[str, str]:
+    """Split a file name into (stem, extension), keeping the original case.
+
+    "photo.JPG" -> ("photo", ".JPG"), "README" -> ("README", "").
+    """
+    if name.startswith(".") and name.count(".") == 1:
+        return name, ""  # A hidden file such as ".bashrc" has no extension.
+    stem, dot, last = name.rpartition(".")
+    if not dot or not stem or not _PART.fullmatch(dot + last):
+        return name, ""
+    return stem, f".{last}"
+
+
+def get_extension(path: Path) -> str:
+    """The lowercase extension of a file, or "" if it has none."""
+    return split_name(path.name)[1].lower()
