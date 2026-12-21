@@ -30,6 +30,17 @@ def test_sort_is_a_dry_run_by_default(make_files, capsys):
     assert not (folder / "Images").exists()
 
 
+def test_sort_apply_moves_the_files(make_files, capsys):
+    folder = make_files("photo.jpg", "notes.pdf", "song.mp3")
+    assert main(["sort", str(folder), "--apply"]) == 0
+    out = capsys.readouterr().out
+
+    assert "Moved 3 files into 3 folders." in out
+    assert "organize undo" in out
+    assert (folder / "Images" / "photo.jpg").exists()
+    assert (folder / "Audio" / "song.mp3").exists()
+
+
 def test_sort_reports_a_tidy_folder(make_files, capsys):
     folder = make_files("Images/photo.jpg")
     assert main(["sort", str(folder)]) == 0
