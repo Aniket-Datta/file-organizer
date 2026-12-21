@@ -38,6 +38,17 @@ def test_undo_puts_everything_back_exactly(make_files):
     assert list_logs()[0].undone
 
 
+def test_undo_removes_the_month_folders_it_created(make_files):
+    folder = make_files("photo.jpg")
+    before = snapshot(folder)
+    apply_plan(plan_moves(folder, LOOKUP, by_date=True))
+    assert len(list((folder / "Images").iterdir())) == 1  # Images/<YYYY-MM>/
+
+    undo_run(latest_pending_log())
+
+    assert snapshot(folder) == before
+
+
 def test_undo_goes_back_one_run_at_a_time(make_files):
     folder = make_files("first.jpg")
     sort(folder)
