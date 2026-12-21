@@ -28,7 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Sort the loose files in FOLDER into category folders. "
         "Without --apply this is a dry run: it only shows what would happen.",
     )
-    sort.add_argument("folder", type=Path, help="the folder to tidy, for example your Downloads folder")
+    sort.add_argument("folder", type=Path, metavar="FOLDER", help="the folder to tidy, for example your Downloads folder")
     sort.add_argument("--apply", action="store_true", help="actually move the files")
     sort.add_argument(
         "--by-date",
@@ -60,7 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="list files with identical contents (reports only, deletes nothing)",
         description="List groups of files in FOLDER that have exactly the same contents.",
     )
-    dupes.add_argument("folder", type=Path, help="the folder to check")
+    dupes.add_argument("folder", type=Path, metavar="FOLDER", help="the folder to check")
     dupes.add_argument("-r", "--recursive", action="store_true", help="also look inside subfolders")
     dupes.set_defaults(handler=cmd_dupes)
 
