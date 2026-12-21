@@ -6,7 +6,7 @@ from pathlib import Path
 
 from . import __version__
 from .categories import DEFAULT_CATEGORIES, OTHER, build_lookup
-from .history import latest_pending_log
+from .history import latest_pending_log, list_logs
 from .mover import apply_plan
 from .planner import Plan, plan_moves
 from .undo import undo_run
@@ -37,6 +37,10 @@ def build_parser() -> argparse.ArgumentParser:
         "Run it again to undo the run before that.",
     )
     undo.set_defaults(handler=cmd_undo)
+
+    history = commands.add_parser("history", help="list recent runs and whether they were undone")
+    history.add_argument("-n", type=int, default=10, metavar="N", help="how many runs to show (default 10)")
+    history.set_defaults(handler=cmd_history)
 
     return parser
 
@@ -90,6 +94,17 @@ def cmd_undo(args: argparse.Namespace) -> int:
     if not result.finished:
         print("Some files were left in place. Fix the problems above and run organize undo again.")
     return 0 if not result.problems else 1
+
+
+def cmd_history(args: argparse.Namespace) -> int:
+    logs = list_logs()[: max(args.n, 0)]
+    if not logs:
+        print("No runs yet.")
+        return 0
+    for log in logs:
+        status = "undone" if log.undone else "can undo"
+        print(f"{log.created:%Y-%m-%d %H:%M}  {count(len(log.moves), 'file'):>9}  {status:<8}  {log.folder}")
+    return 0
 
 
 # --- helpers ------------------------------------------------------------------
