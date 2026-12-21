@@ -7,7 +7,7 @@ the dry run prints exactly the plan that --apply would carry out.
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .categories import categorize
+from .categories import categorize, split_name
 from .filters import skip_reason
 
 
@@ -29,9 +29,29 @@ class Plan:
     skipped: list[tuple[Path, str]] = field(default_factory=list)
 
 
+def _key(path: Path) -> str:
+    # Windows and macOS treat "A.jpg" and "a.jpg" as the same file, so compare without case.
+    return str(path).casefold()
+
+
+def unique_destination(destination: Path, taken: set[str] = frozenset()) -> Path:
+    """Return destination, or "name (1).ext", "name (2).ext"... if that name is in use.
+
+    A name is in use if a file already exists there or another planned move goes there.
+    """
+    stem, extension = split_name(destination.name)
+    candidate = destination
+    number = 1
+    while candidate.exists() or _key(candidate) in taken:
+        candidate = destination.with_name(f"{stem} ({number}){extension}")
+        number += 1
+    return candidate
+
+
 def plan_moves(folder: Path, lookup: dict[str, str]) -> Plan:
     """Plan a move for every loose file in folder into folder/<Category>/."""
     plan = Plan(folder)
+    taken: set[str] = set()
 
     for path in sorted(folder.iterdir(), key=lambda p: p.name.casefold()):
         if path.is_dir() and not path.is_symlink():
@@ -42,6 +62,10 @@ def plan_moves(folder: Path, lookup: dict[str, str]) -> Plan:
             continue
 
         category = categorize(path, lookup)
-        plan.moves.append(Move(path, folder / category / path.name, category))
+        target_folder = folder / category
+
+        destination = unique_destination(target_folder / path.name, taken)
+        taken.add(_key(destination))
+        plan.moves.append(Move(path, destination, category))
 
     return plan
