@@ -4,8 +4,6 @@ import pytest
 
 
 @pytest.fixture
-
-
 def make_files(tmp_path):
     """Create files in a fresh folder: make_files("a.jpg", "b.pdf", content={"c.txt": b"hi"})."""
 
@@ -21,3 +19,10 @@ def make_files(tmp_path):
 
     return make
 
+
+@pytest.fixture(autouse=True)
+def isolated_state(tmp_path, monkeypatch):
+    """Keep undo logs out of the real user folders during tests."""
+    state = tmp_path / "state"
+    monkeypatch.setenv("FILE_ORGANIZER_HOME", str(state))
+    return state
