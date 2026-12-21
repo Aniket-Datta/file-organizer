@@ -1,3 +1,6 @@
+import os
+from datetime import datetime
+
 from file_organizer.categories import DEFAULT_CATEGORIES, build_lookup
 from file_organizer.planner import plan_moves, unique_destination
 
@@ -71,6 +74,26 @@ def test_a_file_named_like_a_category_folder_is_skipped(make_files):
     plan = plan_moves(folder, LOOKUP)
     assert plan.moves == []
     assert {p.name for p, _ in plan.skipped} == {"Other", "weird.xyz"}
+
+
+def set_modified(path, year, month):
+    stamp = datetime(year, month, 15, 12, 0).timestamp()
+    os.utime(path, (stamp, stamp))
+
+
+def test_by_date_groups_files_by_month_inside_each_category(make_files):
+    folder = make_files("old.jpg", "new.jpg", "new.pdf")
+    set_modified(folder / "old.jpg", 2024, 3)
+    set_modified(folder / "new.jpg", 2026, 12)
+    set_modified(folder / "new.pdf", 2026, 12)
+
+    plan = plan_moves(folder, LOOKUP, by_date=True)
+
+    assert relative(plan) == {
+        "old.jpg": "Images/2024-03/old.jpg",
+        "new.jpg": "Images/2026-12/new.jpg",
+        "new.pdf": "Documents/2026-12/new.pdf",
+    }
 
 
 def test_running_twice_plans_nothing_new(make_files):
