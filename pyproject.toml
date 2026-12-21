@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "file-organizer"
+version = "0.1.0"
+description = "Sort a messy folder into Images, Documents, Videos and more: dry run first, never overwrites, one-command undo."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Aniket Datta" }]
+keywords = ["files", "organizer", "downloads", "cli", "duplicates"]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+organize = "file_organizer.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Aniket-Datta/file-organizer"
+Issues = "https://github.com/Aniket-Datta/file-organizer/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
