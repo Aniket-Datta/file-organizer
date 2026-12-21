@@ -63,6 +63,7 @@ pip install git+https://github.com/Aniket-Datta/file-organizer.git
 | `organize sort FOLDER --apply` | Move the files. |
 | `organize sort FOLDER --by-date` | Also group by month, e.g. `Images/2026-12/photo.jpg`. |
 | `organize sort FOLDER --config FILE` | Use custom categories (see below). |
+| `organize categories [--config FILE]` | List every category folder and the extensions that go in it. |
 | `organize undo` | Put back the files from the latest `--apply`. Run it again to go further back. |
 | `organize history` | List recent runs and whether they were undone. |
 | `organize dupes FOLDER [-r]` | List files with identical contents (`-r` includes subfolders). Reports only. |
@@ -94,6 +95,7 @@ Images = [".psd"]            # extra extensions for an existing one
 
 Extensions you list are added to that category and taken out of any other one,
 so `.epub` above moves from Documents to Books.
+Run `organize categories` to check the result.
 
 ## How it works
 

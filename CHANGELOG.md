@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New `organize categories` command lists every category and its extensions.
+- Recognizes more file types: `.m4b` and `.aiff` audio, `.mpg` and `.mpeg` video, and `.kt`, `.swift`, `.rb` and `.php` code.
+
 ## 0.1.0
 
 First release.
