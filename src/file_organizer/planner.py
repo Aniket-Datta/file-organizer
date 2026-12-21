@@ -5,6 +5,7 @@ the dry run prints exactly the plan that --apply would carry out.
 """
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from .categories import categorize, split_name
@@ -44,8 +45,16 @@ def unique_destination(destination: Path, taken: set[str] = frozenset()) -> Path
     return candidate
 
 
-def plan_moves(folder: Path, lookup: dict[str, str]) -> Plan:
-    """Plan a move for every loose file in folder into folder/<Category>/."""
+def month_folder(path: Path) -> str:
+    """"2026-12" for a file last modified in December 2026."""
+    return datetime.fromtimestamp(path.stat().st_mtime).strftime("%Y-%m")
+
+
+def plan_moves(folder: Path, lookup: dict[str, str], by_date: bool = False) -> Plan:
+    """Plan a move for every loose file in folder into folder/<Category>/.
+
+    With by_date, files go one level deeper, into folder/<Category>/<YYYY-MM>/.
+    """
     plan = Plan(folder)
     taken: set[str] = set()
 
@@ -64,6 +73,8 @@ def plan_moves(folder: Path, lookup: dict[str, str]) -> Plan:
             plan.skipped.append((path, f'a file named "{category}" is in the way'))
             continue
 
+        if by_date:
+            target_folder = target_folder / month_folder(path)
         destination = unique_destination(target_folder / path.name, taken)
         taken.add(_key(destination))
         plan.moves.append(Move(path, destination, category))
